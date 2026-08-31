@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Turn a local code repository into a focused, AI-ready context bundle. No upload, no account, one HTML file.">
+  <meta name="theme-color" content="#0b0d12">
+  <title>OpenRepoContext — Local repo to AI context</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --panel: #12151d;
+      --panel-2: #171b24;
+      --line: #292e3a;
+      --muted: #8f98aa;
+      --text: #f4f6fb;
+      --accent: #b8ff55;
+      --accent-2: #68a8ff;
+      --warn: #ffcf5a;
+      --danger: #ff6f7d;
+      --radius: 18px;
+      --shadow: 0 24px 80px rgba(0, 0, 0, .34);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 82% 12%, rgba(104, 168, 255, .14), transparent 30rem),
+        radial-gradient(circle at 12% 0%, rgba(184, 255, 85, .08), transparent 26rem),
+        var(--bg);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+
+    .shell { width: min(1440px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+      border-bottom: 1px solid rgba(255, 255, 255, .06);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 780; letter-spacing: -.03em; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      color: #0b0d12;
+      background: var(--accent);
+      border-radius: 10px;
+      font: 900 16px/1 ui-monospace, monospace;
+      transform: rotate(-4deg);
+    }
+    .top-links { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      text-decoration: none;
+      background: rgba(255,255,255,.02);
+    }
+    .pill:hover { border-color: #475063; color: var(--text); }
+    .dot { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 14px var(--accent); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(360px, .9fr);
+      gap: 40px;
+      align-items: center;
+      padding: 68px 0 46px;
+    }
+    .eyebrow { color: var(--accent); font: 750 12px/1.2 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { max-width: 820px; margin: 18px 0 20px; font-size: clamp(46px, 6vw, 86px); line-height: .96; letter-spacing: -.068em; }
+    h1 span { color: var(--muted); }
+    .hero-copy { max-width: 690px; color: #b7bfce; font-size: clamp(17px, 1.7vw, 21px); }
+    .trust-row { display: flex; flex-wrap: wrap; gap: 12px 18px; margin-top: 26px; color: var(--muted); font-size: 13px; }
+    .trust-row span::before { content: "✓"; margin-right: 7px; color: var(--accent); font-weight: 900; }
+
+    .hero-card {
+      position: relative;
+      min-height: 320px;
+      padding: 24px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: linear-gradient(150deg, rgba(255,255,255,.055), rgba(255,255,255,.012));
+      box-shadow: var(--shadow);
+    }
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      right: -40px;
+      bottom: -70px;
+      width: 220px;
+      height: 220px;
+      border: 44px solid rgba(184,255,85,.08);
+      border-radius: 50%;
+    }
+    .terminal-head { display: flex; gap: 7px; padding-bottom: 20px; }
+    .terminal-head i { width: 9px; height: 9px; border-radius: 50%; background: #343a47; }
+    .terminal { position: relative; z-index: 1; color: #bcc5d6; font: 13px/1.75 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .terminal b { color: var(--text); font-weight: 650; }
+    .terminal .green { color: var(--accent); }
+    .terminal .blue { color: #78b7ff; }
+    .terminal .dim { color: #667085; }
+
+    .workspace { padding: 30px 0 80px; }
+    .dropzone {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: center;
+      min-height: 138px;
+      padding: 28px;
+      border: 1px dashed #3c4454;
+      border-radius: var(--radius);
+      background: rgba(18, 21, 29, .84);
+      transition: .18s ease;
+    }
+    .dropzone.dragging { border-color: var(--accent); background: rgba(184,255,85,.055); transform: translateY(-2px); }
+    .drop-title { margin: 0 0 6px; font-size: 21px; letter-spacing: -.025em; }
+    .drop-copy { margin: 0; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--text);
+      background: #1a1f29;
+      font-weight: 720;
+    }
+    .button:hover { border-color: #4a5365; transform: translateY(-1px); }
+    .button.primary { color: #0a0c10; border-color: var(--accent); background: var(--accent); }
+    .button.ghost { background: transparent; }
+    .button:disabled { cursor: not-allowed; opacity: .42; transform: none; }
+    #folderInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+    .dashboard { display: grid; grid-template-columns: minmax(520px, 1.15fr) minmax(380px, .85fr); gap: 18px; margin-top: 18px; }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(18,21,29,.93); box-shadow: 0 16px 50px rgba(0,0,0,.18); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 66px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+    .panel-title { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+    .panel-sub { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .panel-body { padding: 18px; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat { min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-2); }
+    .stat-label { display: block; margin-bottom: 3px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+    .stat-value { display: block; overflow: hidden; font: 760 18px/1.2 ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-value.accent { color: var(--accent); }
+
+    .toolbar { display: grid; grid-template-columns: 1fr auto auto; gap: 9px; margin-bottom: 12px; }
+    .control {
+      width: 100%;
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--text);
+      outline: none;
+      background: #0f1218;
+    }
+    .control:focus { border-color: #647087; box-shadow: 0 0 0 3px rgba(104,168,255,.08); }
+    select.control { min-width: 130px; }
+
+    .file-list { height: 470px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #0e1117; }
+    .empty-state { display: grid; place-items: center; height: 100%; min-height: 300px; padding: 30px; color: var(--muted); text-align: center; }
+    .file-row { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; gap: 10px; align-items: center; min-height: 42px; padding: 7px 11px; border-bottom: 1px solid rgba(41,46,58,.7); }
+    .file-row:last-child { border-bottom: 0; }
+    .file-row:hover { background: rgba(255,255,255,.025); }
+    .file-row input { width: 15px; height: 15px; accent-color: var(--accent); }
+    .file-path { min-width: 0; overflow: hidden; color: #dce1eb; font: 12px/1.35 ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
+    .file-meta { color: #6f788a; font: 11px/1 ui-monospace, monospace; }
+    .priority { margin-left: 7px; padding: 2px 5px; border-radius: 5px; color: #a9d5ff; background: rgba(104,168,255,.11); font-size: 9px; letter-spacing: .04em; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 7px; color: #c4cad6; font-size: 12px; font-weight: 700; }
+    .field label span { color: var(--muted); font-weight: 500; }
+    .format-tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin-bottom: 12px; }
+    .tab { min-height: 37px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: transparent; font-size: 12px; font-weight: 760; }
+    .tab.active { color: #0b0d12; border-color: var(--accent); background: var(--accent); }
+    #preview { width: 100%; height: 315px; resize: none; padding: 14px; border: 1px solid var(--line); border-radius: 12px; color: #cbd3e2; outline: none; background: #0e1117; font: 11px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 11px; }
+    .status { min-height: 20px; margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+    .status.ok { color: var(--accent); }
+    .status.error { color: var(--danger); }
+
+    .how { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; padding: 8px 0 80px; }
+    .how-card { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.018); }
+    .how-num { color: var(--accent); font: 850 12px/1 ui-monospace, monospace; }
+    .how-card h3 { margin: 14px 0 8px; font-size: 17px; }
+    .how-card p { margin: 0; color: var(--muted); font-size: 13px; }
+    footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px 0 38px; border-top: 1px solid rgba(255,255,255,.06); color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 980px) {
+      .hero, .dashboard { grid-template-columns: 1fr; }
+      .hero { padding-top: 44px; }
+      .hero-card { min-height: 270px; }
+      .dashboard { display: block; }
+      .panel + .panel { margin-top: 18px; }
+    }
+    @media (max-width: 680px) {
+      .shell { width: min(100% - 24px, 1440px); }
+      .top-links .hide-mobile { display: none; }
+      h1 { font-size: 46px; }
+      .dropzone { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .toolbar #search { grid-column: 1 / -1; }
+      .how { grid-template-columns: 1fr; }
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell topbar">
+    <div class="brand"><span class="brand-mark">{ }</span> OpenRepoContext</div>
+    <nav class="top-links">
+      <span class="pill hide-mobile"><span class="dot"></span> Runs locally</span>
+      <a class="pill" id="githubLink" href="https://github.com/wanghangqian333-ui/OpenRepoContext" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="shell hero">
+      <div>
+        <div class="eyebrow">One HTML file · Zero uploads</div>
+        <h1>Your repo, shaped for <span>coding agents.</span></h1>
+        <p class="hero-copy">Choose a local project, set a token budget, and export the files that give an AI coding agent enough context to work. Your source code stays in the browser.</p>
+        <div class="trust-row">
+          <span>No account</span>
+          <span>No server</span>
+          <span>Markdown, XML, text</span>
+        </div>
+      </div>
+      <div class="hero-card" aria-hidden="true">
+        <div class="terminal-head"><i></i><i></i><i></i></div>
+        <div class="terminal">
+          <div class="dim">// Project scan</div>
+          <div><span class="blue">✓</span> <b>184</b> readable files</div>
+          <div><span class="blue">✓</span> ignored node_modules, dist, .git</div>
+          <br>
+          <div class="dim">// Agent budget</div>
+          <div><span class="green">50K tokens</span> → 37 selected files</div>
+          <div>README.md <span class="dim">priority 100</span></div>
+          <div>package.json <span class="dim">priority 98</span></div>
+          <div>src/app.ts <span class="dim">priority 80</span></div>
+          <br>
+          <div><span class="green">CONTEXT.md ready</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell workspace" id="app">
+      <div class="dropzone" id="dropzone">
+        <div>
+          <h2 class="drop-title">Drop a project folder here</h2>
+          <p class="drop-copy">The browser reads text files in memory. Nothing leaves this page.</p>
+        </div>
+        <div class="actions">
+          <button class="button ghost" id="demoButton" type="button">Load demo</button>
+          <label class="button primary" for="folderInput">Choose folder</label>
+          <input id="folderInput" type="file" webkitdirectory directory multiple>
+        </div>
+      </div>
+
+      <div class="dashboard">
+        <section class="panel">
+          <header class="panel-head">
+            <div>
+              <h2 class="panel-title">Repository files</h2>
+              <p class="panel-sub" id="repoName">Waiting for a folder</p>
+            </div>
+            <button class="button ghost" id="clearButton" type="button" disabled>Clear</button>
+          </header>
+          <div class="panel-body">
+            <div class="stats">
+              <div class="stat"><span class="stat-label">Readable</span><span class="stat-value" id="readableStat">0</span></div>
+              <div class="stat"><span class="stat-label">Selected</span><span class="stat-value" id="selectedStat">0</span></div>
+              <div class="stat"><span class="stat-label">Tokens</span><span class="stat-value accent" id="tokenStat">0</span></div>
+              <div class="stat"><span class="stat-label">Ignored</span><span class="stat-value" id="ignoredStat">0</span></div>
+            </div>
+            <div class="toolbar">
+              <input class="control" id="search" type="search" placeholder="Filter paths…" aria-label="Filter file paths">
+              <select class="control" id="budget" aria-label="Token budget">
+                <option value="20000">20K budget</option>
+                <option value="50000" selected>50K budget</option>
+                <option value="100000">100K budget</option>
+                <option value="200000">200K budget</option>
+                <option value="0">No limit</option>
+              </select>
+              <button class="button" id="selectBudgetButton" type="button" disabled>Fit budget</button>
+            </div>
+            <div class="file-list" id="fileList">
+              <div class="empty-state">Choose a folder or load the demo project.<br>OpenRepoContext will filter binary files and generated folders.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel-head">
+            <div>
+              <h2 class="panel-title">Context bundle</h2>
+              <p class="panel-sub">Paste the result into your coding agent</p>
+            </div>
+          </header>
+          <div class="panel-body">
+            <div class="field">
+              <label for="taskInput">Task instruction <span>optional</span></label>
+              <input class="control" id="taskInput" type="text" placeholder="Example: Find the cause of the login redirect loop">
+            </div>
+            <div class="field">
+              <label for="notesInput">Project notes <span>optional</span></label>
+              <input class="control" id="notesInput" type="text" placeholder="Example: Preserve the public API">
+            </div>
+            <div class="format-tabs" role="tablist" aria-label="Export format">
+              <button class="tab active" type="button" data-format="markdown">Markdown</button>
+              <button class="tab" type="button" data-format="xml">XML</button>
+              <button class="tab" type="button" data-format="text">Plain text</button>
+            </div>
+            <textarea id="preview" readonly aria-label="Generated context preview" placeholder="Your context bundle will appear here."></textarea>
+            <div class="export-row">
+              <button class="button" id="copyButton" type="button" disabled>Copy context</button>
+              <button class="button primary" id="downloadButton" type="button" disabled>Download file</button>
+            </div>
+            <p class="status" id="status" role="status">No files selected.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="shell how" aria-label="How it works">
+      <article class="how-card"><span class="how-num">01</span><h3>Choose a repository</h3><p>The browser skips generated directories, media, archives, secrets, and oversized files.</p></article>
+      <article class="how-card"><span class="how-num">02</span><h3>Fit a token budget</h3><p>A transparent scoring rule keeps project instructions, manifests, docs, and source files near the top.</p></article>
+      <article class="how-card"><span class="how-num">03</span><h3>Send focused context</h3><p>Copy the bundle or download it as Markdown, XML, or plain text for any coding agent.</p></article>
+    </section>
+  </main>
+
+  <footer class="shell">
+    <span>OpenRepoContext · MIT License</span>
+    <span>Files remain on your device. Review exported context before sharing it.</span>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const MAX_FILE_BYTES = 600_000;
+      const ignoredDirectoryNames = new Set([
+        '.git', '.svn', '.hg', 'node_modules', 'dist', 'build', '.next', '.nuxt', '.output',
+        'coverage', 'vendor', 'target', '.idea', '.vscode', '.cache', '.turbo', '.parcel-cache',
+        '__pycache__', '.pytest_cache', '.mypy_cache', '.venv', 'venv', 'Pods', 'DerivedData'
+      ]);
+      const binaryExtensions = new Set([
+        'png','jpg','jpeg','gif','webp','avif','ico','bmp','tif','tiff','psd','ai','sketch','fig',
+        'mp3','wav','ogg','flac','m4a','mp4','mov','avi','mkv','webm','pdf','zip','rar','7z','gz',
+        'tar','woff','woff2','ttf','otf','eot','exe','dll','so','dylib','bin','class','jar','pyc',
+        'lockb','db','sqlite','sqlite3','wasm'
+      ]);
+      const secretNames = new Set([
+        '.env', '.env.local', '.env.production', '.env.development', 'id_rsa', 'id_ed25519',
+        'credentials.json', 'service-account.json', '.npmrc', '.pypirc'
+      ]);
+      const generatedFileNames = new Set(['package-lock.json','pnpm-lock.yaml','yarn.lock','bun.lock','bun.lockb','poetry.lock','uv.lock']);
+      const importantNames = new Map([
+        ['agents.md', 110], ['readme.md', 108], ['readme', 107], ['package.json', 105],
+        ['pyproject.toml', 105], ['cargo.toml', 105], ['go.mod', 105], ['composer.json', 104],
+        ['gemfile', 104], ['requirements.txt', 102], ['dockerfile', 102], ['docker-compose.yml', 101],
+        ['compose.yml', 101], ['tsconfig.json', 99], ['vite.config.ts', 98], ['next.config.js', 98],
+        ['next.config.mjs', 98], ['svelte.config.js', 98], ['astro.config.mjs', 98],
+        ['contributing.md', 88], ['architecture.md', 96], ['changelog.md', 72], ['license', 45], ['license.md', 45]
+      ]);
+
+      const state = { files: [], ignored: 0, repoName: '', format: 'markdown', filter: '' };
+      const $ = (selector) => document.querySelector(selector);
+      const elements = {
+        folderInput: $('#folderInput'), dropzone: $('#dropzone'), demoButton: $('#demoButton'),
+        clearButton: $('#clearButton'), fileList: $('#fileList'), repoName: $('#repoName'),
+        readableStat: $('#readableStat'), selectedStat: $('#selectedStat'), tokenStat: $('#tokenStat'),
+        ignoredStat: $('#ignoredStat'), search: $('#search'), budget: $('#budget'),
+        selectBudgetButton: $('#selectBudgetButton'), taskInput: $('#taskInput'), notesInput: $('#notesInput'),
+        preview: $('#preview'), copyButton: $('#copyButton'), downloadButton: $('#downloadButton'), status: $('#status')
+      };
+
+      function extensionOf(path) {
+        const name = path.split('/').pop() || '';
+        return name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+      }
+
+      function basename(path) { return (path.split('/').pop() || '').toLowerCase(); }
+
+      function shouldIgnorePath(path, size = 0) {
+        const normalized = path.replace(/\\/g, '/');
+        const parts = normalized.split('/');
+        const name = basename(normalized);
+        if (parts.some((part) => ignoredDirectoryNames.has(part))) return 'generated directory';
+        const safeEnvTemplate = /^\.env\.(example|sample|template)$/.test(name);
+        if (secretNames.has(name) || (name.startsWith('.env.') && !safeEnvTemplate)) return 'possible secret';
+        if (generatedFileNames.has(name)) return 'generated lock file';
+        if (binaryExtensions.has(extensionOf(normalized))) return 'binary file';
+        if (size > MAX_FILE_BYTES) return 'oversized file';
+        return '';
+      }
+
+      function containsNullByte(text) { return text.slice(0, 8000).includes('\u0000'); }
+
+      function tokenEstimate(text) {
+        const ascii = (text.match(/[\x00-\x7F]/g) || []).length;
+        const nonAscii = text.length - ascii;
+        return Math.max(1, Math.ceil(ascii / 4 + nonAscii / 1.6));
+      }
+
+      function priorityFor(path, size) {
+        const normalized = path.toLowerCase();
+        const name = basename(normalized);
+        if (importantNames.has(name)) return importantNames.get(name);
+        let score = 50;
+        if (/^(src|app|lib|server|client|packages|apps)\//.test(normalized)) score += 25;
+        if (/(^|\/)(docs|examples|tests?|specs?)\//.test(normalized)) score += 12;
+        if (/\.(ts|tsx|js|jsx|py|go|rs|java|kt|swift|rb|php|cs|cpp|c|h|vue|svelte)$/.test(normalized)) score += 10;
+        if (/\.(md|mdx|toml|yaml|yml|json)$/.test(normalized)) score += 6;
+        if (/(^|\/)(index|main|app|server|router|routes|schema|config)\.[^/]+$/.test(normalized)) score += 9;
+        if (/(^|\/)(fixtures?|snapshots?|mocks?|generated)\//.test(normalized)) score -= 25;
+        if (/\.min\.(js|css)$/.test(normalized)) score -= 50;
+        score -= Math.min(22, Math.floor(size / 30_000));
+        return score;
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function compactNumber(value) {
+        if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+        if (value >= 1_000) return `${(value / 1_000).toFixed(value >= 10_000 ? 0 : 1)}K`;
+        return String(value);
+      }
+
+      async function recordFromFile(file, path) {
+        const ignoreReason = shouldIgnorePath(path, file.size);
+        if (ignoreReason) return { ignored: true };
+        try {
+          const content = await file.text();
+          if (containsNullByte(content)) return { ignored: true };
+          return {
+            ignored: false,
+            file: {
+              path: path.replace(/^\.\//, '').replace(/\\/g, '/'),
+              size: file.size,
+              content,
+              tokens: tokenEstimate(content),
+              priority: priorityFor(path, file.size),
+              selected: false
+            }
+          };
+        } catch (_error) {
+          return { ignored: true };
+        }
+      }
+
+      async function loadFileList(fileList) {
+        setStatus('Reading local files…');
+        const raw = Array.from(fileList);
+        const repo = raw[0]?.webkitRelativePath?.split('/')[0] || 'local-repository';
+        const records = await Promise.all(raw.map((file) => {
+          const relative = file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(1).join('/') : file.name;
+          return recordFromFile(file, relative);
+        }));
+        applyRecords(records, repo);
+      }
+
+      function readEntry(entry, prefix = '') {
+        return new Promise((resolve) => {
+          if (entry.isFile) {
+            entry.file(async (file) => resolve([await recordFromFile(file, `${prefix}${entry.name}`)]), () => resolve([{ ignored: true }]));
+            return;
+          }
+          if (!entry.isDirectory || ignoredDirectoryNames.has(entry.name)) {
+            resolve([{ ignored: true }]);
+            return;
+          }
+          const reader = entry.createReader();
+          const allEntries = [];
+          const next = () => reader.readEntries(async (entries) => {
+            if (!entries.length) {
+              const nested = await Promise.all(allEntries.map((child) => readEntry(child, `${prefix}${entry.name}/`)));
+              resolve(nested.flat());
+              return;
+            }
+            allEntries.push(...entries);
+            next();
+          }, () => resolve([{ ignored: true }]));
+          next();
+        });
+      }
+
+      async function loadDrop(dataTransfer) {
+        const entries = Array.from(dataTransfer.items || []).map((item) => item.webkitGetAsEntry?.()).filter(Boolean);
+        if (!entries.length) {
+          await loadFileList(dataTransfer.files);
+          return;
+        }
+        setStatus('Reading dropped folder…');
+        const records = (await Promise.all(entries.map((entry) => readEntry(entry, '')))).flat();
+        const repo = entries.length === 1 && entries[0].isDirectory ? entries[0].name : 'dropped-files';
+        if (entries.length === 1 && entries[0].isDirectory) {
+          records.forEach((record) => {
+            if (record.file?.path.startsWith(`${repo}/`)) record.file.path = record.file.path.slice(repo.length + 1);
+          });
+        }
+        applyRecords(records, repo);
+      }
+
+      function applyRecords(records, repo) {
+        state.files = records.filter((item) => item.file).map((item) => item.file).sort((a, b) => b.priority - a.priority || a.path.localeCompare(b.path));
+        state.ignored = records.filter((item) => item.ignored).length;
+        state.repoName = repo;
+        selectToBudget();
+        elements.clearButton.disabled = false;
+        elements.selectBudgetButton.disabled = state.files.length === 0;
+        setStatus(state.files.length ? `Loaded ${state.files.length} readable files from ${repo}.` : 'No readable text files found.', state.files.length ? 'ok' : 'error');
+        render();
+      }
+
+      function loadDemo() {
+        const demo = [
+          ['README.md', '# Tiny Tasks\nA local-first task app for small teams.\n\n## Run\n`npm install && npm run dev`\n'],
+          ['package.json', '{\n  "name": "tiny-tasks",\n  "scripts": { "dev": "vite", "test": "vitest" },\n  "dependencies": { "react": "latest" }\n}'],
+          ['src/App.tsx', "import { TaskList } from './TaskList';\nexport function App() { return <TaskList />; }\n"],
+          ['src/TaskList.tsx', "export function TaskList() {\n  const tasks = [{ id: 1, title: 'Ship demo' }];\n  return <ul>{tasks.map(task => <li key={task.id}>{task.title}</li>)}</ul>;\n}\n"],
+          ['src/styles.css', ':root { font-family: system-ui; color: #20242c; }\n'],
+          ['tests/task-list.test.tsx', "import { describe, it, expect } from 'vitest';\ndescribe('TaskList', () => { it('renders', () => expect(true).toBe(true)); });\n"],
+          ['docs/architecture.md', '# Architecture\nThe UI uses a small component tree and browser storage.\n']
+        ];
+        state.files = demo.map(([path, content]) => ({ path, content, size: content.length, tokens: tokenEstimate(content), priority: priorityFor(path, content.length), selected: true }));
+        state.files.sort((a, b) => b.priority - a.priority || a.path.localeCompare(b.path));
+        state.ignored = 3;
+        state.repoName = 'tiny-tasks-demo';
+        elements.clearButton.disabled = false;
+        elements.selectBudgetButton.disabled = false;
+        setStatus('Demo project loaded. Replace it with your own folder when ready.', 'ok');
+        render();
+      }
+
+      function selectToBudget() {
+        const limit = Number(elements.budget.value);
+        let total = 0;
+        state.files.forEach((file) => {
+          const overhead = tokenEstimate(file.path) + 20;
+          const fits = limit === 0 || total + file.tokens + overhead <= limit;
+          file.selected = fits;
+          if (fits) total += file.tokens + overhead;
+        });
+        render();
+      }
+
+      function selectedFiles() { return state.files.filter((file) => file.selected); }
+
+      function projectTree(files) {
+        return files.map((file) => file.path).sort().join('\n');
+      }
+
+      function xmlEscape(value) {
+        return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function cdata(value) { return value.replace(/]]>/g, ']]]]><![CDATA[>'); }
+
+      function languageFor(path) {
+        const ext = extensionOf(path);
+        const map = { ts: 'typescript', tsx: 'tsx', js: 'javascript', jsx: 'jsx', py: 'python', rb: 'ruby', rs: 'rust', go: 'go', java: 'java', kt: 'kotlin', cs: 'csharp', cpp: 'cpp', c: 'c', h: 'c', php: 'php', swift: 'swift', sh: 'bash', ps1: 'powershell', yml: 'yaml', yaml: 'yaml', md: 'markdown', mdx: 'mdx', json: 'json', html: 'html', css: 'css', scss: 'scss', vue: 'vue', svelte: 'svelte', sql: 'sql', toml: 'toml' };
+        return map[ext] || '';
+      }
+
+      function generateBundle() {
+        const files = selectedFiles();
+        if (!files.length) return '';
+        const task = elements.taskInput.value.trim();
+        const notes = elements.notesInput.value.trim();
+        const tree = projectTree(files);
+
+        if (state.format === 'xml') {
+          const parts = ['<repository_context>'];
+          parts.push(`  <repository name="${xmlEscape(state.repoName || 'local-repository')}">`);
+          if (task) parts.push(`    <task>${xmlEscape(task)}</task>`);
+          if (notes) parts.push(`    <notes>${xmlEscape(notes)}</notes>`);
+          parts.push(`    <selected_file_tree><![CDATA[\n${cdata(tree)}\n    ]]></selected_file_tree>`);
+          parts.push('    <files>');
+          files.forEach((file) => parts.push(`      <file path="${xmlEscape(file.path)}"><![CDATA[\n${cdata(file.content)}\n      ]]></file>`));
+          parts.push('    </files>', '  </repository>', '</repository_context>');
+          return parts.join('\n');
+        }
+
+        if (state.format === 'text') {
+          const parts = [`REPOSITORY: ${state.repoName || 'local-repository'}`];
+          if (task) parts.push(`TASK: ${task}`);
+          if (notes) parts.push(`NOTES: ${notes}`);
+          parts.push(`\nSELECTED FILE TREE\n${tree}`);
+          files.forEach((file) => parts.push(`\n${'='.repeat(72)}\nFILE: ${file.path}\n${'='.repeat(72)}\n${file.content}`));
+          return parts.join('\n');
+        }
+
+        const parts = [`# Repository context: ${state.repoName || 'local-repository'}`];
+        if (task) parts.push(`\n## Task\n\n${task}`);
+        if (notes) parts.push(`\n## Project notes\n\n${notes}`);
+        parts.push(`\n## Selected file tree\n\n\`\`\`text\n${tree}\n\`\`\``);
+        files.forEach((file) => {
+          parts.push(`\n## File: \`${file.path}\`\n\n\`\`\`${languageFor(file.path)}\n${file.content.replace(/\`\`\`/g, '\`\`\\\`')}\n\`\`\``);
+        });
+        return parts.join('\n');
+      }
+
+      function renderFileList() {
+        const filter = state.filter.toLowerCase();
+        const visible = state.files.filter((file) => file.path.toLowerCase().includes(filter));
+        if (!state.files.length) {
+          elements.fileList.innerHTML = '<div class="empty-state">Choose a folder or load the demo project.<br>OpenRepoContext will filter binary files and generated folders.</div>';
+          return;
+        }
+        if (!visible.length) {
+          elements.fileList.innerHTML = '<div class="empty-state">No file paths match this filter.</div>';
+          return;
+        }
+        elements.fileList.innerHTML = '';
+        const fragment = document.createDocumentFragment();
+        visible.forEach((file) => {
+          const row = document.createElement('label');
+          row.className = 'file-row';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = file.selected;
+          checkbox.addEventListener('change', () => { file.selected = checkbox.checked; render(false); });
+          const path = document.createElement('div');
+          path.className = 'file-path';
+          path.title = file.path;
+          path.textContent = file.path;
+          if (file.priority >= 95) {
+            const badge = document.createElement('span');
+            badge.className = 'priority';
+            badge.textContent = 'CORE';
+            path.appendChild(badge);
+          }
+          const meta = document.createElement('span');
+          meta.className = 'file-meta';
+          meta.textContent = `${compactNumber(file.tokens)} tok · ${formatBytes(file.size)}`;
+          row.append(checkbox, path, meta);
+          fragment.appendChild(row);
+        });
+        elements.fileList.appendChild(fragment);
+      }
+
+      function render(renderList = true) {
+        const selected = selectedFiles();
+        const tokens = selected.reduce((sum, file) => sum + file.tokens + tokenEstimate(file.path) + 20, 0);
+        elements.repoName.textContent = state.repoName || 'Waiting for a folder';
+        elements.readableStat.textContent = compactNumber(state.files.length);
+        elements.selectedStat.textContent = compactNumber(selected.length);
+        elements.tokenStat.textContent = compactNumber(tokens);
+        elements.ignoredStat.textContent = compactNumber(state.ignored);
+        if (renderList) renderFileList();
+        const bundle = generateBundle();
+        elements.preview.value = bundle;
+        elements.copyButton.disabled = !bundle;
+        elements.downloadButton.disabled = !bundle;
+        if (!selected.length && state.files.length) setStatus('Select at least one file.', 'error');
+        else if (selected.length) setStatus(`${selected.length} files · about ${tokens.toLocaleString()} tokens · ${formatBytes(new Blob([bundle]).size)} export`, 'ok');
+      }
+
+      function setStatus(message, type = '') {
+        elements.status.textContent = message;
+        elements.status.className = `status ${type}`.trim();
+      }
+
+      function clearAll() {
+        state.files = [];
+        state.ignored = 0;
+        state.repoName = '';
+        state.filter = '';
+        elements.search.value = '';
+        elements.folderInput.value = '';
+        elements.clearButton.disabled = true;
+        elements.selectBudgetButton.disabled = true;
+        setStatus('No files selected.');
+        render();
+      }
+
+      async function copyBundle() {
+        const bundle = generateBundle();
+        if (!bundle) return;
+        try {
+          await navigator.clipboard.writeText(bundle);
+          setStatus('Context copied to the clipboard.', 'ok');
+        } catch (_error) {
+          elements.preview.focus();
+          elements.preview.select();
+          const copied = document.execCommand('copy');
+          setStatus(copied ? 'Context copied to the clipboard.' : 'Copy failed. Select the preview and copy it manually.', copied ? 'ok' : 'error');
+        }
+      }
+
+      function downloadBundle() {
+        const bundle = generateBundle();
+        if (!bundle) return;
+        const ext = state.format === 'markdown' ? 'md' : state.format;
+        const safeRepo = (state.repoName || 'repository').replace(/[^a-z0-9._-]+/gi, '-').replace(/^-|-$/g, '');
+        const url = URL.createObjectURL(new Blob([bundle], { type: 'text/plain;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${safeRepo || 'repository'}-context.${ext}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        setStatus(`Downloaded ${link.download}.`, 'ok');
+      }
+
+      elements.folderInput.addEventListener('change', () => loadFileList(elements.folderInput.files));
+      elements.demoButton.addEventListener('click', loadDemo);
+      elements.clearButton.addEventListener('click', clearAll);
+      elements.selectBudgetButton.addEventListener('click', selectToBudget);
+      elements.budget.addEventListener('change', selectToBudget);
+      elements.search.addEventListener('input', () => { state.filter = elements.search.value; renderFileList(); });
+      elements.taskInput.addEventListener('input', () => render(false));
+      elements.notesInput.addEventListener('input', () => render(false));
+      elements.copyButton.addEventListener('click', copyBundle);
+      elements.downloadButton.addEventListener('click', downloadBundle);
+      document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => {
+        state.format = tab.dataset.format;
+        document.querySelectorAll('.tab').forEach((item) => item.classList.toggle('active', item === tab));
+        render(false);
+      }));
+      ['dragenter', 'dragover'].forEach((name) => elements.dropzone.addEventListener(name, (event) => {
+        event.preventDefault();
+        elements.dropzone.classList.add('dragging');
+      }));
+      ['dragleave', 'drop'].forEach((name) => elements.dropzone.addEventListener(name, (event) => {
+        event.preventDefault();
+        elements.dropzone.classList.remove('dragging');
+      }));
+      elements.dropzone.addEventListener('drop', (event) => loadDrop(event.dataTransfer));
+
+      render();
+    })();
+  </script>
+</body>
+</html>

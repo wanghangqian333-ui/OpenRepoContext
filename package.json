@@ -1,0 +1,14 @@
+{
+  "name": "open-repo-context",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn a local repository into a focused context bundle for coding agents.",
+  "scripts": {
+    "test": "node tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  },
+  "license": "MIT"
+}
+
